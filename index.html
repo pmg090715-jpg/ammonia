@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FLO 화학평형 통합 시뮬레이터 - 하버 공정</title>
+    <link rel="stylesheet" href="index.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800;900&family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header>
+            <div class="logo-area">
+                <span class="badge">AMMONIA YIELD SIMULATOR</span>
+                <h1>하버 공정 평형 제어 시뮬레이터</h1>
+            </div>
+            <div class="mission-status">
+                <div class="status-item">
+                    <span class="label">남은 시간</span>
+                    <span class="value" id="timer-val">60s</span>
+                </div>
+                <div class="status-item">
+                    <span class="label">목표 수득률</span>
+                    <span class="value target">85%</span>
+                </div>
+                <div class="status-item">
+                    <span class="label">현재 수득률</span>
+                    <span class="value" id="yield-val">0%</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Workspace -->
+        <main class="workspace">
+            <!-- Left Side: Simulator Visuals (Expanded Reactor Single Chamber) -->
+            <section class="visualizer-panel">
+                <!-- Large Realtime Triple Displays -->
+                <div class="large-indicator-board">
+                    <div class="indicator-item">
+                        <span class="ind-label">반응기 압력</span>
+                        <span class="ind-value" id="large-pressure-val">100 atm</span>
+                    </div>
+                    <div class="divider-line"></div>
+                    <div class="indicator-item">
+                        <span class="ind-label">암모니아 생성량</span>
+                        <span class="ind-value" id="large-nh3-val" style="color: var(--indigo-variant);">0 NH₃</span>
+                    </div>
+                    <div class="divider-line"></div>
+                    <div class="indicator-item">
+                        <span class="ind-label">반응기 온도</span>
+                        <span class="ind-value" id="large-temp-val">450°C</span>
+                    </div>
+                </div>
+
+                <div class="chambers-container single-chamber">
+                    <!-- Expanded Reactor Chamber -->
+                    <div class="chamber-box" id="reactor-box">
+                        <div class="chamber-header">
+                            <h3>반응기 내부 입자 시뮬레이션 (Reactor)</h3>
+                            <div class="temp-pressure">
+                                <span id="current-temp-text">T = 450°C</span>
+                                <span id="current-pressure-text">P = 100 atm</span>
+                            </div>
+                        </div>
+                        <div class="canvas-wrapper" id="reactor-wrapper">
+                            <canvas id="reactor-canvas"></canvas>
+                        </div>
+                        <div class="chamber-footer">
+                            <div class="legend">
+                                <span class="legend-item"><span class="dot n2"></span>질소 (N₂)</span>
+                                <span class="legend-item"><span class="dot h2"></span>수소 (H₂)</span>
+                                <span class="legend-item"><span class="dot nh3"></span>암모니아 (NH₃)</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Connective Control Console (Vertical Layout alongside Reactor) -->
+                    <div class="controller-connector">
+                        <!-- Pressure Controller -->
+                        <div class="control-group">
+                            <label class="control-label">압력 조절 (Pressure)</label>
+                            <input type="range" id="pressure-slider" min="50" max="300" value="100" class="flo-slider" disabled>
+                            <div class="slider-labels">
+                                <span>50 atm</span>
+                                <span>300 atm</span>
+                            </div>
+                        </div>
+
+                        <!-- Temperature Controller -->
+                        <div class="control-group">
+                            <label class="control-label">온도 조절 (Temperature)</label>
+                            <input type="range" id="temp-slider" min="200" max="600" value="450" class="flo-slider" disabled>
+                            <div class="slider-labels">
+                                <span>200°C</span>
+                                <span>600°C</span>
+                            </div>
+                        </div>
+
+                        <!-- Concentration Injector -->
+                        <button class="inject-btn" id="inject-btn" disabled>
+                            <span>원료 기체 공급<br><small>(N₂ + 3H₂ 주입)</small></span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Side: Control & Data Dashboard -->
+            <section class="dashboard-panel">
+                <!-- Reaction Info Card -->
+                <div class="card equation-card">
+                    <div class="equation">
+                        <span class="reactant">N₂ (g) + 3H₂ (g)</span>
+                        <span class="arrows">⇄</span>
+                        <span class="product">2NH₃ (g)</span>
+                        <span class="enthalpy">ΔH = -92.4 kJ/mol</span>
+                    </div>
+                </div>
+
+                <!-- Q vs K Gauge Graphic -->
+                <div class="card comparison-card">
+                    <h3>반응 지수 (Q) vs 평형 상수 (K)</h3>
+                    <div class="qk-balance-container">
+                        <div class="balance-beam" id="balance-beam">
+                            <div class="pan left-pan" id="q-pan">
+                                <span class="pan-title">반응 지수 Q</span>
+                                <span class="pan-value" id="q-value">0.00</span>
+                            </div>
+                            <div class="fulcrum"></div>
+                            <div class="pan right-pan" id="k-pan">
+                                <span class="pan-title">평형 상수 K</span>
+                                <span class="pan-value" id="k-value">0.50</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="qk-status-text" id="qk-status-text">
+                        준비가 완료되었습니다. 시작 버튼을 눌러주세요.
+                    </div>
+                </div>
+
+                <!-- Live Yield and Reactants Gauge -->
+                <div class="card meters-card">
+                    <div class="meter-group">
+                        <div class="meter-label">
+                            <span>원료 기체 잔량</span>
+                            <span id="reactants-percent">100%</span>
+                        </div>
+                        <div class="progress-bar-bg">
+                            <div class="progress-bar-fill reactants-fill" id="reactants-bar" style="width: 100%;"></div>
+                        </div>
+                    </div>
+                    <div class="meter-group">
+                        <div class="meter-label">
+                            <span>암모니아 합성 수득률</span>
+                            <span id="yield-percent">0%</span>
+                        </div>
+                        <div class="progress-bar-bg">
+                            <div class="progress-bar-fill yield-fill" id="yield-bar" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Control Console -->
+                <div class="card control-card">
+                    <button class="start-btn" id="start-btn">시뮬레이션 시작하기</button>
+                    <!-- FLO Voucher Style Tips Card -->
+                    <div class="tip-box">
+                        <strong>통합 평형 조절 가이드</strong>
+                        <p>1. **압력**을 높이면 기체 부피가 줄어들며, 평형은 분자 수가 적은 암모니아 생성 방향으로 치우칩니다.<br>
+                        2. **온도**가 높으면 반응 도달 속도는 빨라지나, 발열 반응 특성상 평형 상수 K가 작아져 최종 수득률이 낮아집니다. (최적 온도인 400~450°C 탐색 필요)<br>
+                        3. 반응물이 정체될 때마다 **원료 기체**를 주입하여 정반응을 계속 유지시키세요.</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Modals for Mission Results -->
+        <div class="modal-overlay" id="modal-overlay">
+            <div class="modal">
+                <h2 id="modal-title">미션 완료</h2>
+                <p id="modal-desc">축하합니다! 압력 제어와 원료 농도 주입을 통해 평형 상태를 조절하였습니다.</p>
+                <div class="modal-stats">
+                    <div class="stat">
+                        <span class="lbl">최종 수득률</span>
+                        <span class="val" id="modal-stat-yield">92%</span>
+                    </div>
+                    <div class="stat">
+                        <span class="lbl">소요 시간</span>
+                        <span class="val" id="modal-stat-time">12초</span>
+                    </div>
+                </div>
+                <button class="modal-btn" id="modal-close-btn">다시 도전하기</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
